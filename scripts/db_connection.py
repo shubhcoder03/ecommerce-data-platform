@@ -1,31 +1,34 @@
 
+import os
 import psycopg
+from dotenv import load_dotenv
 
-# Database connection configuration
+# Load environment variables from .env
+load_dotenv()
+
+# Read database configuration
 DB_CONFIG = {
-    "dbname": "ecommerce_db",
-    "user": "datauser",
-    "password": "dev_password_123",
-    "host": "localhost",
-    "port": 5432
+    "host": os.getenv("DB_HOST"),
+    "port": os.getenv("DB_PORT"),
+    "dbname": os.getenv("DB_NAME"),
+    "user": os.getenv("DB_USER"),
+    "password": os.getenv("DB_PASSWORD")
 }
 
-try:
-    # Establish database connection
-    with psycopg.connect(**DB_CONFIG) as conn:
+def get_connection():
+    """Create and return a PostgreSQL connection."""
+    return psycopg.connect(**DB_CONFIG)
 
-        # Create a cursor
-        with conn.cursor() as cur:
 
-            # Execute SQL query
-            cur.execute("SELECT current_database(), current_user;")
+if __name__ == "__main__":
+    try:
+        with get_connection() as conn:
+            print("Successfully connected to PostgreSQL!")
 
-            # Fetch query result
-            result = cur.fetchone()
+            with conn.cursor() as cur:
+                cur.execute("SELECT version();")
+                print(cur.fetchone()[0])
 
-            print("Database connected successfully!")
-            print("Database:", result[0])
-            print("User:", result[1])
-
-except Exception as e:
-    print("Database connection failed:", e)
+    except psycopg.Error as error:
+        print("Database connection failed!")
+        print(error)
